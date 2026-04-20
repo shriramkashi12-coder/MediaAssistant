@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADC Command Center</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0303">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-deep: #0a0303; 
+            --primary-accent: #d4af37; 
+            --secondary-accent: #ffffff; 
+            --glass-bg: rgba(255, 255, 255, 0.02); 
+            --glass-border: rgba(212, 175, 55, 0.15); 
+            --glass-highlight: rgba(212, 175, 55, 0.3);
+            --text-pearl: #fdfbf7; 
+            --text-subtle: #a39b8e; 
+            --neon-incomplete: #e63946; 
+            --neon-incomplete-bg: rgba(230, 57, 70, 0.1);
+            --neon-complete: #10b981; 
+            --neon-complete-bg: rgba(16, 185, 129, 0.1);
+            --input-bg: rgba(0, 0, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, sans-serif; margin: 0; background-color: var(--bg-deep); color: var(--text-pearl); -webkit-font-smoothing: antialiased; overflow-x: hidden;}
+
+        body::before {
+            content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 10% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 40%), 
+                        radial-gradient(circle at 90% 90%, rgba(128, 0, 0, 0.15) 0%, transparent 40%), 
+                        radial-gradient(circle at 50% 50%, rgba(10, 3, 3, 1) 0%, transparent 100%);
+            z-index: -1; animation: radiantFlow 30s infinite linear;
+        }
+        @keyframes radiantFlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .navbar { padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100;}
+        .back-link { text-decoration: none; color: var(--text-subtle); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; display: flex; align-items: center; gap: 10px; transition: color 0.3s; }
+        .back-link:hover { color: var(--primary-accent); }
+        
+        .save-btn { background: linear-gradient(135deg, #d4af37, #b58d19); color: #000; border: none; padding: 12px 25px; border-radius: 30px; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; box-shadow: 0 0 15px rgba(212, 175, 55, 0.3); transition: all 0.3s; }
+        .save-btn:hover { transform: translateY(-2px); box-shadow: 0 0 25px rgba(212, 175, 55, 0.5); }
+        
+        .delete-btn { background: rgba(230, 57, 70, 0.1); color: var(--neon-incomplete); border: 1px solid rgba(230, 57, 70, 0.3); padding: 12px 25px; border-radius: 30px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; transition: all 0.3s; }
+        .delete-btn:hover { background: var(--neon-incomplete); color: #000; box-shadow: 0 0 15px rgba(230, 57, 70, 0.4); }
+
+        .container { max-width: 1600px; margin: 40px auto; padding: 0 40px; }
+        .project-header { margin-bottom: 40px; }
+        .project-title { font-size: 48px; font-weight: 800; margin: 0 0 10px 0; letter-spacing: -0.03em; }
+        .project-meta { font-size: 14px; color: var(--primary-accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; display: flex; align-items: center; gap: 10px;}
+
+        /* STRICT DATE PICKER */
+        .date-picker { background: transparent; border: 1px solid var(--glass-border); color: var(--text-pearl); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 8px; outline: none; cursor: pointer; transition: all 0.3s; }
+        .date-picker:focus { border-color: var(--primary-accent); }
+        .date-picker::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+
+        .workspace-grid { display: grid; grid-template-columns: 1fr 1.3fr 0.9fr; gap: 30px; }
+
+        .glass-panel { background: var(--glass-bg); border-radius: 20px; padding: 30px; backdrop-filter: blur(15px); border: 1px solid var(--glass-border); display: flex; flex-direction: column;}
+        .panel-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--text-subtle); font-weight: 800; margin: 0 0 25px 0; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; display: flex; justify-content: space-between; align-items: center;}
+
+        .pipeline-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px;}
+        .task-toggle { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 12px; cursor: pointer; transition: all 0.3s; }
+        .task-toggle:hover { border-color: var(--glass-highlight); background: rgba(255,255,255,0.05); }
+        .task-name { font-size: 14px; font-weight: 600; color: var(--text-pearl); }
+        .task-toggle input[type="checkbox"] { display: none; }
+        .custom-check { width: 22px; height: 22px; border: 2px solid var(--text-subtle); border-radius: 6px; display: flex; justify-content: center; align-items: center; transition: all 0.3s; }
+        .task-toggle input[type="checkbox"]:checked + .custom-check { background: var(--neon-complete); border-color: var(--neon-complete); box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+        .task-toggle input[type="checkbox"]:checked + .custom-check::after { content: '✓'; color: #000; font-weight: 900; font-size: 14px; }
+        .task-toggle:has(input[type="checkbox"]:checked) .task-name { color: var(--neon-complete); }
+
+        .launch-container { margin-top: 10px; padding: 20px; border-radius: 12px; border: 2px dashed rgba(255,255,255,0.1); text-align: center; transition: all 0.5s; background: rgba(0,0,0,0.3);}
+        .launch-container.unlocked { border: 2px solid var(--neon-complete); background: rgba(16, 185, 129, 0.05); box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);}
+        .launch-btn { background: transparent; color: var(--text-subtle); border: none; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; pointer-events: none; transition: all 0.3s;}
+        .unlocked .launch-btn { color: var(--neon-complete); pointer-events: auto; cursor: pointer; text-shadow: 0 0 10px var(--neon-complete); }
+        .unlocked .launch-btn:hover { transform: scale(1.05); }
+
+        .asset-bay { display: flex; flex-direction: column; gap: 10px; }
+        .asset-input-wrap { display: flex; align-items: center; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 0 15px; }
+        .asset-icon { font-size: 16px; color: var(--text-subtle); margin-right: 10px; }
+        .asset-input-wrap input { width: 100%; background: transparent; border: none; padding: 12px 0; color: var(--primary-accent); font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; outline: none; }
+        .asset-input-wrap input::placeholder { color: rgba(163, 155, 142, 0.4); }
+        
+        .open-link-btn { background: transparent; border: none; cursor: pointer; font-size: 16px; padding: 5px; transition: transform 0.2s; color: var(--text-subtle); }
+        .open-link-btn:hover { transform: scale(1.2); }
+
+        .input-group { margin-bottom: 25px; position: relative;}
+        .input-label { display: flex; justify-content: space-between; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-pearl); font-weight: 700; margin-bottom: 10px; }
+        
+        .platform-toggles { display: flex; gap: 10px; margin-bottom: 20px;}
+        .platform-btn { background: var(--input-bg); border: 1px solid var(--glass-border); padding: 8px 15px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--text-subtle); transition: all 0.2s;}
+        .platform-btn.active { background: rgba(212, 175, 55, 0.1); border-color: var(--primary-accent); color: var(--primary-accent); box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);}
+
+        .glass-input { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 15px 20px; color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 400; transition: all 0.3s; resize: vertical; line-height: 1.6; }
+        .glass-input:focus { border-color: var(--primary-accent); outline: none; box-shadow: 0 0 15px rgba(212, 175, 55, 0.15); }
+
+        .action-icon-btn { background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.3); color: var(--primary-accent); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.2s;}
+        .action-icon-btn:hover { background: var(--primary-accent); color: #000; }
+        
+        .copy-socials-btn { width: 100%; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--secondary-accent); color: var(--secondary-accent); padding: 12px; border-radius: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; margin-top: -10px; margin-bottom: 25px;}
+        .copy-socials-btn:hover { background: var(--secondary-accent); color: #000; box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);}
+
+        .phone-simulator { background: #000; border: 8px solid #110808; border-radius: 35px; height: 100%; min-height: 500px; position: relative; overflow: hidden; display: flex; flex-direction: column;}
+        .social-header { padding: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #110808; background: #0a0303;}
+        .profile-pic { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(45deg, #d4af37 0%, #b58d19 100%); display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold;}
+        .profile-pic-inner { width: 28px; height: 28px; background: #000; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white;}
+        .profile-name { font-size: 13px; font-weight: 600; color: #fff; }
+        .social-media-box { background: #110808; aspect-ratio: 1 / 1; display: flex; justify-content: center; align-items: center; color: var(--text-subtle); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; overflow: hidden;}
+        .social-caption-area { padding: 15px; flex-grow: 1; background: #000; overflow-y: auto;}
+        .social-caption-text { font-size: 13px; color: #fdfbf7; line-height: 1.5; word-wrap: break-word;}
+        .social-tags-text { font-size: 13px; color: var(--primary-accent); margin-top: 10px; word-wrap: break-word;}
+
+        @media (max-width: 1400px) { .workspace-grid { grid-template-columns: 1fr 1fr; } .phone-simulator { display: none; } }
+       @media (max-width: 900px) { 
+    .workspace-grid { grid-template-columns: 1fr; } 
+    .task-name { white-space: normal; word-wrap: break-word; flex: 1; padding-right: 15px; line-height: 1.4; }
+    .navbar { flex-wrap: wrap; gap: 15px; padding: 15px 20px; }
+    .action-icon-btn { white-space: normal; height: auto; line-height: 1.4; }
+    .launch-container { position: sticky; bottom: 15px; z-index: 90; backdrop-filter: blur(15px); box-shadow: 0 -5px 20px rgba(0,0,0,0.5); }
+    .phone-simulator { display: flex; min-height: 400px; }
+}
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="index.html" class="back-link"><span>←</span> Return to Pipeline</a>
+    <div style="display: flex; gap: 15px;">
+        <button id="deleteBtn" class="delete-btn" onclick="deleteProject()" style="display: none;">Delete</button>
+        <button class="save-btn" onclick="saveWorkspace()">Save Workspace</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="project-header">
+        <h1 id="display-name" class="project-title">Loading Project...</h1>
+        <div class="project-meta">📅 Scheduled: <input type="date" id="display-date" class="date-picker"></div>
+    </div>
+
+    <div class="workspace-grid">
+        <div class="glass-panel">
+            <h2 class="panel-title">Execution Pipeline</h2>
+            <div class="pipeline-list">
+                <label class="task-toggle"><span class="task-name">1. Create Video Asset</span><input type="checkbox" id="task1" class="launch-trigger" onchange="checkLaunchSequence()"><div class="custom-check"></div></label>
+                <label class="task-toggle"><span class="task-name">2. Transfer to Editor</span><input type="checkbox" id="task2" class="launch-trigger" onchange="checkLaunchSequence()"><div class="custom-check"></div></label>
+                <label class="task-toggle"><span class="task-name">3. Final Review Approval</span><input type="checkbox" id="task3" class="launch-trigger" onchange="checkLaunchSequence()"><div class="custom-check"></div></label>
+                <label class="task-toggle"><span class="task-name">4. Write Intro & Description</span><input type="checkbox" id="task4" class="launch-trigger" onchange="checkLaunchSequence()"><div class="custom-check"></div></label>
+                <label class="task-toggle"><span class="task-name">5. Generate SEO Tags</span><input type="checkbox" id="task5" class="launch-trigger" onchange="checkLaunchSequence()"><div class="custom-check"></div></label>
+            </div>
+            
+            <div class="launch-container" id="launchBox">
+                <button class="launch-btn" id="launchBtn" onclick="triggerLaunch()">🔒 Awaiting Clearance (Task 1-5)</button>
+            </div>
+            
+            <h2 class="panel-title" style="margin-top: 35px;">Asset Bay Dropzone</h2>
+            <div class="asset-bay">
+                <div class="asset-input-wrap">
+                    <span class="asset-icon">🎬</span>
+                    <input type="text" id="assetVideo" placeholder="Final Video Link (Drive/YT)..." oninput="updateLivePreview()">
+                    <button class="open-link-btn" title="Open Link" onclick="openLink('assetVideo')">↗️</button>
+                </div>
+                <div class="asset-input-wrap">
+                    <span class="asset-icon">🖼️</span>
+                    <input type="text" id="assetThumb" placeholder="Thumbnail Image Link (.jpg/.png)..." oninput="updateLivePreview()">
+                    <button class="open-link-btn" title="Open Link" onclick="openLink('assetThumb')">↗️</button>
+                </div>
+                <div class="asset-input-wrap">
+                    <span class="asset-icon">🎵</span>
+                    <input type="text" id="assetAudio" placeholder="Raw Audio/Music Track Link...">
+                    <button class="open-link-btn" title="Open Link" onclick="openLink('assetAudio')">↗️</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <div class="panel-title">
+                <span>Content Hub</span>
+                <div class="platform-toggles">
+                    <button id="platInsta" class="platform-btn active" onclick="this.classList.toggle('active')">Instagram</button>
+                    <button id="platYT" class="platform-btn active" onclick="this.classList.toggle('active')">YouTube</button>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label class="input-label">
+                    Video Intro Draft
+                    <button class="action-icon-btn" onclick="insertBoilerplate()">+ Insert ADC Credits</button>
+                </label>
+                <textarea id="introText" class="glass-input" rows="6" placeholder="Start writing the caption..." oninput="updateLivePreview()"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">SEO Tags & Hashtags</label>
+                <textarea id="tagsText" class="glass-input" rows="2" placeholder="#AbhinavaDanceCompany #Dance..." oninput="updateLivePreview()"></textarea>
+            </div>
+            
+            <button class="copy-socials-btn" onclick="copyForSocials(this)">📋 Copy For Socials</button>
+
+            <div class="input-group">
+                <label class="input-label">Editor Notes <button class="action-icon-btn" onclick="insertTimestamp()">+ Add [00:00]</button></label>
+                <textarea id="editorNotes" class="glass-input" rows="2" placeholder="Timecodes and cut notes..."></textarea>
+            </div>
+        </div>
+
+        <div class="glass-panel" style="padding: 15px;">
+            <div class="panel-title" style="padding: 10px; margin-bottom: 10px;"><span>Live Social Simulator</span></div>
+            
+            <div class="phone-simulator">
+                <div class="social-header">
+                    <div class="profile-pic"><div class="profile-pic-inner">ADC</div></div>
+                    <span class="profile-name">abhinava_dance_company</span>
+                </div>
+                <div id="media-preview-box" class="social-media-box">Video / Image Render Area</div>
+                <div class="social-caption-area">
+                    <div class="social-caption-text">
+                        <span style="font-weight: 600;">abhinava_dance_company</span>
+                        <span id="preview-intro" style="margin-left: 5px; color: rgba(255,255,255,0.5);">Caption preview will appear here as you type...</span>
+                    </div>
+                    <div id="preview-tags" class="social-tags-text"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const dummyFestivals = [
+        { id: "fest_00", name: "Intl. Dance Day", date: "2026-04-29", tasks: { createVideo: false, sendToEditor: false, reviewFinal: false, draftIntro: false, tags: false } },
+        { id: "fest_01", name: "Maha Shivaratri", date: "2026-03-08", tasks: { createVideo: true, sendToEditor: true, reviewFinal: true, draftIntro: true, tags: true } }
+    ];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectId = urlParams.get('id'); 
+
+    if (projectId === "new") {
+        const titleEl = document.getElementById('display-name');
+        const dateEl = document.getElementById('display-date');
+        
+        const passedTitle = urlParams.get('title');
+        const passedDate = urlParams.get('date');
+        
+        titleEl.innerText = passedTitle ? passedTitle : "Untitled Project (Click to Edit)";
+        titleEl.contentEditable = "true";
+        titleEl.style.borderBottom = "2px dashed var(--glass-border)";
+        titleEl.style.outline = "none";
+        
+        const today = new Date().toISOString().split('T')[0];
+        dateEl.value = passedDate ? passedDate : today;
+
+        document.querySelectorAll('.launch-trigger').forEach(t => t.checked = false);
+        document.getElementById('introText').value = "";
+        document.getElementById('tagsText').value = "";
+        document.getElementById('editorNotes').value = "";
+        document.getElementById('assetVideo').value = "";
+        document.getElementById('assetThumb').value = "";
+        document.getElementById('assetAudio').value = "";
+        document.getElementById('platInsta').classList.add('active');
+        document.getElementById('platYT').classList.add('active');
+        
+        checkLaunchSequence();
+        updateLivePreview();
+        
+    } else {
+        const localDb = JSON.parse(localStorage.getItem('adc_projects')) || [];
+        const allProjects = [...dummyFestivals, ...localDb];
+
+        const projectData = allProjects.find(fest => fest.id === projectId);
+        document.getElementById('deleteBtn').style.display = "block";
+
+        if (projectData) {
+            const titleEl = document.getElementById('display-name');
+            const dateEl = document.getElementById('display-date');
+            
+            titleEl.innerText = projectData.name;
+            dateEl.value = projectData.date; 
+            
+            titleEl.contentEditable = "true";
+            titleEl.style.outline = "none";
+
+            document.getElementById('task1').checked = projectData.tasks.createVideo || false;
+            document.getElementById('task2').checked = projectData.tasks.sendToEditor || false;
+            document.getElementById('task3').checked = projectData.tasks.reviewFinal || false;
+            document.getElementById('task4').checked = projectData.tasks.draftIntro || false;
+            document.getElementById('task5').checked = projectData.tasks.tags || false;
+            
+            document.getElementById('introText').value = projectData.introText || "";
+            document.getElementById('tagsText').value = projectData.tagsText || "";
+            document.getElementById('editorNotes').value = projectData.editorNotes || "";
+            
+            document.getElementById('assetVideo').value = projectData.assetVideo || "";
+            document.getElementById('assetThumb').value = projectData.assetThumb || "";
+            document.getElementById('assetAudio').value = projectData.assetAudio || "";
+
+            const instaBtn = document.getElementById('platInsta');
+            (projectData.platInsta === false) ? instaBtn.classList.remove('active') : instaBtn.classList.add('active');
+            
+            const ytBtn = document.getElementById('platYT');
+            (projectData.platYT === false) ? ytBtn.classList.remove('active') : ytBtn.classList.add('active');
+
+            checkLaunchSequence(); 
+            updateLivePreview(); 
+        } else {
+            document.getElementById('display-name').innerText = "Project Not Found";
+        }
+    }
+    
+    function checkLaunchSequence() {
+        const triggers = document.querySelectorAll('.launch-trigger');
+        let allChecked = true;
+        triggers.forEach(t => { if(!t.checked) allChecked = false; });
+
+        const launchBox = document.getElementById('launchBox');
+        const launchBtn = document.getElementById('launchBtn');
+
+        if (allChecked) {
+            launchBox.classList.add('unlocked');
+            launchBtn.innerText = "🚀 APPROVE FOR LAUNCH";
+        } else {
+            launchBox.classList.remove('unlocked');
+            launchBtn.innerText = "🔒 Awaiting Clearance (Task 1-5)";
+        }
+    }
+
+    function triggerLaunch() {
+        const launchBtn = document.getElementById('launchBtn');
+        launchBtn.innerText = "✅ LAUNCH APPROVED!";
+        launchBtn.style.color = "#fff";
+        document.getElementById('launchBox').style.background = "var(--neon-complete)";
+        setTimeout(() => saveWorkspace(), 1000);
+    }
+
+    function openLink(id) {
+        let url = document.getElementById(id).value;
+        if (!url) {
+            alert("Please paste a link first.");
+            return;
+        }
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            url = 'https://' + url;
+        }
+        window.open(url, '_blank');
+    }
+
+    function insertBoilerplate() {
+        const introBox = document.getElementById('introText');
+        const boilerplate = "\n\n---\nFollow Abhinava Dance Company:\n🌐 www.abhinavadancecompany.com\n📧 info@abhinava.net\n📍 Bangalore, India";
+        introBox.value += boilerplate;
+        introBox.focus();
+        updateLivePreview();
+    }
+
+    
+function updateLivePreview() {
+        const intro = document.getElementById('introText').value;
+        const tags = document.getElementById('tagsText').value;
+        const thumbUrl = document.getElementById('assetThumb').value.trim();
+        const videoUrl = document.getElementById('assetVideo').value.trim();
+        
+        const previewIntro = document.getElementById('preview-intro');
+        const previewTags = document.getElementById('preview-tags');
+        const mediaBox = document.getElementById('media-preview-box');
+
+        let displayUrl = thumbUrl;
+        if (thumbUrl.includes('drive.google.com')) {
+            let fileId = "";
+            const match1 = thumbUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            const match2 = thumbUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            
+            if (match1) fileId = match1[1];
+            else if (match2) fileId = match2[1];
+            
+            if (fileId) displayUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
+        }
+
+        let mediaHTML = "Video / Image Render Area";
+
+        if (videoUrl) {
+            const ytMatch = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+            const driveMatch = videoUrl.match(/\/(?:file\/d\/|open\?id=)([\w-]+)/);
+
+            if (ytMatch) {
+                mediaHTML = `<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&mute=1&controls=0&loop=1&playlist=${ytMatch[1]}" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+            } else if (driveMatch) {
+                mediaHTML = `<iframe src="https://drive.google.com/file/d/${driveMatch[1]}/preview" width="100%" height="100%" frameborder="0" style="border: none;"></iframe>`;
+            } else {
+                mediaHTML = `<video src="${videoUrl}" width="100%" height="100%" style="object-fit: cover;" autoplay muted loop playsinline></video>`;
+            }
+        } else if (displayUrl && (displayUrl.startsWith('http') || displayUrl.startsWith('data:image'))) {
+            mediaHTML = `<img src="${displayUrl}" style="width: 100%; height: 100%; object-fit: cover;" alt="Visual Preview">`;
+        }
+
+        mediaBox.innerHTML = mediaHTML;
+
+        if (intro === '') {
+            previewIntro.innerHTML = `<span style="color: rgba(255,255,255,0.5);">Caption preview will appear here as you type...</span>`;
+        } else {
+            previewIntro.innerHTML = intro.replace(/\n/g, '<br>');
+        }
+        
+        previewTags.innerText = tags;
+    }    
+    function insertTimestamp() {
+        const notes = document.getElementById('editorNotes');
+        notes.value += (notes.value.length > 0 ? '\n' : '') + '[00:00] ';
+        notes.focus();
+    }
+
+    function copyForSocials(btn) {
+        const text = document.getElementById('introText').value + '\n\n' + document.getElementById('tagsText').value;
+        navigator.clipboard.writeText(text).then(() => {
+            const orig = btn.innerText;
+            btn.innerText = "✓ COPIED!";
+            btn.style.background = "var(--neon-complete)"; btn.style.color = "#000";
+            setTimeout(() => { btn.innerText = orig; btn.style.background = "rgba(255, 255, 255, 0.05)"; btn.style.color = "var(--secondary-accent)"; }, 2000);
+        });
+    }
+
+    function saveWorkspace() { 
+        const btn = document.querySelector('.save-btn');
+        
+        // NEW FEATURE: Untitled Project Safety Validation
+        const currentName = document.getElementById('display-name').innerText.trim();
+        if (currentName === "Untitled Project (Click to Edit)" || currentName === "") {
+            alert("⚠️ Please click the top title to give your campaign a proper name before saving!");
+            return;
+        }
+
+        btn.innerText = "Saving...";
+
+        const currentId = urlParams.get('id');
+        const projectId = (currentId === 'new') ? 'fest_' + Date.now() : currentId;
+        
+        const dateStr = document.getElementById('display-date').value; 
+        const monthObj = new Date(dateStr);
+        const monthName = isNaN(monthObj) ? "Unknown" : monthObj.toLocaleString('default', { month: 'long' });
+
+        const t1 = document.getElementById('task1').checked;
+        const t2 = document.getElementById('task2').checked;
+        const t3 = document.getElementById('task3').checked;
+        const t4 = document.getElementById('task4').checked;
+        const t5 = document.getElementById('task5').checked;
+        const isFullyApproved = t1 && t2 && t3 && t4 && t5;
+
+        const projectData = {
+            id: projectId,
+            name: currentName,
+            date: dateStr,
+            month: monthName,
+            urgent: false, 
+            tasks: {
+                createVideo: t1,
+                sendToEditor: t2,
+                reviewFinal: t3,
+                draftIntro: t4,
+                tags: t5,
+                post: isFullyApproved
+            },
+            introText: document.getElementById('introText').value,
+            tagsText: document.getElementById('tagsText').value,
+            editorNotes: document.getElementById('editorNotes').value,
+            assetVideo: document.getElementById('assetVideo').value,
+            assetThumb: document.getElementById('assetThumb').value,
+            assetAudio: document.getElementById('assetAudio').value,
+            platInsta: document.getElementById('platInsta').classList.contains('active'),
+            platYT: document.getElementById('platYT').classList.contains('active')
+        };
+
+        let localDb = JSON.parse(localStorage.getItem('adc_projects')) || [];
+
+        const existingIndex = localDb.findIndex(p => p.id === projectId);
+        if (existingIndex > -1) {
+            localDb[existingIndex] = projectData;
+        } else {
+            localDb.push(projectData);
+        }
+
+        localStorage.setItem('adc_projects', JSON.stringify(localDb));
+
+        if (currentId === 'new') {
+            window.history.replaceState(null, '', `details.html?id=${projectId}`);
+        }
+
+        setTimeout(() => { 
+            btn.innerText = "✓ Saved to Local DB!";
+            btn.style.background = "var(--neon-complete)";
+            btn.style.color = "#000";
+            setTimeout(() => { 
+                btn.innerText = "Save Workspace"; 
+                btn.style.background = ""; 
+                btn.style.color = ""; 
+            }, 2000);
+        }, 300);
+    }
+
+    function deleteProject() { 
+        if (confirm("Are you sure you want to permanently delete this project?")) {
+            let localDb = JSON.parse(localStorage.getItem('adc_projects')) || [];
+            localDb = localDb.filter(p => p.id !== projectId);
+            localStorage.setItem('adc_projects', JSON.stringify(localDb));
+            window.location.href = "index.html";
+        }
+    }
+</script>
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+            .then(() => console.log('Service Worker Registered'));
+    }
+</script>
+</body>
+</html>
